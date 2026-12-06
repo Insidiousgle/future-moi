@@ -84,6 +84,14 @@ details summary{cursor:pointer;padding:6px 0}.vc{padding:12px 0;border-top:1px d
 nav.n6 button{font-size:.62rem;padding:9px 0}
 .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}.strip div{background:var(--bg);border-radius:14px;padding:8px 2px;text-align:center;cursor:pointer}.strip b{display:block;font:800 1.02rem var(--fd)}.strip span{font-size:.7rem;color:var(--mut)}
 .idv{--pri:#c084fc;--acc:#c084fc;--grad:linear-gradient(90deg,#a78bfa,#c084fc)}
+.sc{background:var(--bg);border:2px solid var(--bd);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}.sc.dn{border-color:var(--acc)}
+.sc .go{width:34px;height:34px;border-radius:50%;background:var(--bd);display:grid;place-items:center;font-weight:800;flex:none}.sc.dn .go{background:var(--acc);color:var(--on)}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--pri) 18%,transparent);color:var(--pri);vertical-align:2px}
+.ex{padding:12px 0;border-top:1px dashed var(--bd)}.ex:first-of-type{border-top:0}.ex.done>.row b{color:var(--acc)}
+.sr{display:grid;grid-template-columns:22px 1fr 34px 1fr 40px 44px;gap:6px;align-items:center;margin-top:6px}
+.sr input{width:100%;padding:8px;text-align:center}.sr.ok input{border-color:var(--acc);color:var(--mut)}
+.sr button{width:44px;height:40px;padding:0;border:2px solid var(--bd);background:none;color:var(--tx)}.sr.ok button{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.sr .mut{font-size:.75rem}
 </style></head>
 <body><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -94,7 +102,7 @@ const MS=[[0,"Départ : le plus dur, c’est de commencer. C’est fait"],[10,"L
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const dn=s=>{const[a,b,c]=s.split("-");return Date.UTC(a,b-1,c)/864e5};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const DEF={start:ymd(new Date()),per:5,s:[],spent:0,wish:[],bought:[],tab:"day",sl:{},words:[],goal:8,books:[],rd:10,rl:{},sx:[],sgoal:3,sub:"seance",sz:"Tous",ss:"seance",fav:[],mode:"kine",me:[],sq:3,z:"Fessiers",ze:{},plan:[],pd:""};
+const DEF={start:ymd(new Date()),per:5,s:[],spent:0,wish:[],bought:[],tab:"day",sl:{},words:[],goal:8,books:[],rd:10,rl:{},sx:[],sgoal:3,sub:"seance",sz:"Tous",ss:"seance",fav:[],mode:"kine",me:[],sq:3,z:"Fessiers",ze:{},plan:[],pd:"",spw:3,cur:null,fin:null};
 let st;try{st=Object.assign({},JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){st=JSON.parse(JSON.stringify(DEF))}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
 const today=()=>ymd(new Date());
@@ -120,14 +128,15 @@ const wk=s=>Math.floor((dn(s)-dn(st.start))/7),cw=()=>Math.max(0,wk(today()));
 const inWeek=w=>st.s.filter(x=>wk(x.d)===w);
 const doneToday=()=>st.s.some(x=>x.d===today()&&!x.j);
 const earned=()=>st.s.filter(x=>!x.j).length*st.per,bal=()=>earned()-st.spent;
-const pct=()=>Math.min(100,st.s.length/48*100);
+const SPW=()=>Math.max(1,+st.spw||3),TOT=()=>SPW()*12;
+const pct=()=>Math.min(100,st.s.length/TOT()*100);
 const MSG=["Aujourd’hui, on avance d’un pas. Un seul.","Je suis toi dans 3 mois, et je te remercie déjà.","Même 10 minutes, ça compte. Promis.","Ton corps se construit séance après séance.","Choisis ce qui te fait envie aujourd’hui, on fait ça ensemble.","Ton futur corps est fier de toi.","Petit à petit, ça dessine tout ça."];
 function say(){const w=inWeek(cw()).length;
  if(doneToday())return "Séance faite ! Je suis trop fière de toi";
- if(w>=4)return "Objectif de la semaine atteint, tu assures !";
+ if(w>=SPW())return "Objectif de la semaine atteint, tu assures !";
  if(!st.s.length)return "Coucou, c’est moi, ta future toi. On commence quand tu veux";
  return MSG[dn(today())%MSG.length]}
-function face(){const p=pct(),h=doneToday()||inWeek(cw()).length>=4;
+function face(){const p=pct(),h=doneToday()||inWeek(cw()).length>=SPW();
  return `<svg viewBox="0 0 140 160" aria-hidden="true"><g class="bob">
 ${p>=75?`<circle cx="70" cy="80" r="62" fill="var(--gold)" opacity=".22"/><circle cx="70" cy="80" r="48" fill="var(--gold)" opacity=".18"/>`:""}
 <ellipse cx="70" cy="152" rx="34" ry="4" fill="#0003"/>
@@ -187,22 +196,90 @@ const lastSleep=()=>{const k=Object.keys(st.sl).sort().pop();return k?Object.ass
 const go=t=>{if(NAV==="dom"&&["seance","stretch","sleep"].includes(t)){st.sub=t;t="body"}st.tab=t;save();render();scrollTo(0,0)};
 const ring=(p,t,s,c)=>{const C=2*Math.PI*40,o=C*(1-Math.min(100,p)/100);return `<svg viewBox="0 0 100 100" class="ring" role="img" aria-label="${t} ${s}"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--bd)" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .6s"/><text x="50" y="53" text-anchor="middle" font-size="21" font-weight="800" fill="var(--tx)">${t}</text><text x="50" y="68" text-anchor="middle" font-size="9" fill="var(--mut)">${s}</text></svg>`};
 const bars=(v,mx,goal,lb,col)=>{const W=300,H=100,n=v.length,bw=W/n;return `<svg viewBox="0 0 ${W} ${H+16}" class="chart" role="img" aria-label="Graphique">${goal!=null?`<line x1="0" x2="${W}" y1="${H-goal/mx*H}" y2="${H-goal/mx*H}" stroke="var(--mut)" stroke-dasharray="4 4" opacity=".6"/>`:""}${v.map((x,i)=>{const h=x?Math.max(3,Math.min(x,mx)/mx*H):0;return `<rect x="${i*bw+bw*.16}" y="${H-h}" width="${bw*.68}" height="${h}" rx="4" fill="${col}"/><text x="${i*bw+bw/2}" y="${H+12}" text-anchor="middle" font-size="9" fill="var(--mut)">${lb[i]}</text>`}).join("")}</svg>`};
-function vSeanceMain(){const w=cw(),ws=inWeek(w),n=ws.length,uj=ws.some(x=>x.j),z=st.z,L=lst(z);
- const dots=[0,1,2,3].map(i=>{const x=ws[i];return `<div class="dot ${x?(x.j?"jk":"on"):""}">${x?(x.j?ic("cards"):"✓"):""}</div>`}).join("");
- const chips=Z.map(k=>`<button class="${k===z?"sel":""}" onclick="st.z='${k}';save();render()"><span>${ZI[k]}</span>${k}</button>`).join("");
- const pills=L.map((e,i)=>{const inn=st.plan.some(x=>x.z===z&&x.e===e);return `<button class="${inn?"in":""}" onclick="add('${z}',${i})">${inn?"✓ ":"+ "}${esc(e)}</button>`}).join("");
- const plan=st.plan.map((x,i)=>`<div class="pl ${x.d?"d":""}"><input type="checkbox" ${x.d?"checked":""} onchange="tg(${i})" aria-label="Fait"><span>${esc(x.e)} <i class="tag">${ZI[x.z]} ${x.z}</i></span><button onclick="rm(${i})" aria-label="Retirer">✕</button></div>`).join("")||`<p class="mut">Choisis des exos ci-dessus : ta séance se construit ici.</p>`;
- const nd=st.plan.filter(x=>x.d).length;
- return `<section><div class="ch p">Semaine ${Math.min(w+1,12)} sur 12</div><div class="dots">${dots}</div><p class="mut">${n}/4 séances${uj?" (joker utilisé)":""}</p><button class="alt" ${uj||n>=4?"disabled":""} onclick="joker()">${ic("cards")} Utiliser mon joker (1 par semaine)</button></section>
-<section><div class="ch p">Je compose ma séance</div><div class="sgm" style="margin-bottom:10px"><button class="${st.mode!=="muscu"?"on":""}" onclick="st.mode='kine';save();render()">Kiné</button><button class="${st.mode==="muscu"?"on":""}" onclick="st.mode='muscu';save();render()">Muscu</button></div>${st.mode==="muscu"?muscu():`<div class="chips">${chips}</div>${pills?`<div class="pills">${pills}</div>`:`<p class="mut" style="margin-top:0">Aucun exo pour cette zone : ajoute les tiens ci-dessous.</p>`}<div class="row"><input id="ne" placeholder="Mon propre exo (${z})"><button class="alt" onclick="addC()">Ajouter</button></div>${L.length?`<details><summary class="mut">Gérer ma liste</summary>${L.map((e,i)=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(e)}</span><button class="alt" onclick="delK(${i})" aria-label="Retirer de ma liste">✕</button></div>`).join("")}</details>`:""}`}</section>
-<section><div class="ch p">Ma séance du jour</div>${plan}<p style="margin-top:12px"><button onclick="done()" ${nd?"":"disabled"} style="width:100%">Séance terminée${nd?" · "+nd+" exo"+(nd>1?"s":""):""} (+${st.per} €)</button></p></section>`}
-function vProg(){const p=pct(),tot=st.s.length;let full=0;const wv=[],wl=[];for(let i=0;i<12;i++){wv.push(i<=cw()?inWeek(i).length:0);wl.push("S"+(i+1));if(i<=cw()&&inWeek(i).length>=4)full++}
+const PRG=[
+{id:"s1",t:"Séance 1",st:"Genou, lombaires, fessiers",ex:[
+{b:"act",n:"Clamshell",r:"15",sd:"côté",f:1,k:"Gainage latéral RE allongé",c:"Pieds joints, bassin qui ne roule pas en arrière. Ajouter un élastique quand c’est facile."},
+{b:"act",n:"Jefferson curl",r:"8",w:1,k:"Jefferson curl",c:"Très lent, fesses contre le mur, sans charge ou avec un disque de 2,5-5 kg."},
+{b:"jam",n:"Presse à une jambe en statique (isométrie)",s:3,r:"20-30",u:"s",sd:"jambe",w:1,k:"Chaise sur une jambe",c:"Aucune répétition : on pousse et on tient la position, comme la chaise. Charge légère. Monter le plateau, descendre doucement jusqu’à l’angle de la chaise (genou vers 60-90°, à la hauteur qui ne fait pas mal), puis tenir sans bouger. Genou dans l’axe du pied, bas du dos collé au dossier. 30-45 s de repos entre les séries. Si le genou tire, rester moins bas. Quand tu tiens 30 s facilement, ajoute un peu de charge plutôt que du temps."},
+{b:"jam",n:"Abduction assise (machine)",s:34,r:"15",f:1,w:1,c:"Buste penché en avant (mains sur la machine) pour cibler le haut des fessiers. Tenir 1 s en position ouverte."},
+{b:"jam",n:"Hip thrust à la Smith machine",s:34,r:"12-15",f:1,w:1,c:"Léger. Pousser avec les fessiers, pas en cambrant : menton rentré, côtes basses, petite rétroversion du bassin en haut."},
+{b:"dos",n:"Machine à lombaires",s:3,r:"12",w:1,k:"Machine à lombaires",c:"Bassin bloqué, mouvement lent, s’arrêter au neutre (pas d’hyper-cambrure)."},
+{b:"dos",n:"Tirage horizontal assis (poulie)",s:34,r:"12",w:1,c:"Poitrine haute, rapprocher les omoplates, ne pas se pencher en arrière pour tirer."},
+{b:"gain",n:"Gainage latéral + levée de jambe",r:"30",u:"s",sd:"côté",f:1,k:"Gainage latéral MF allongé",c:"Appui coude et cheville, levée de la jambe du dessus quand c’est confortable."},
+{b:"gain",n:"Pédalo",r:"30",u:"s",k:"Pédalo",c:"Lombaires collées au sol tout le temps."}]},
+{id:"s2",t:"Séance 2",st:"Ischios, hanche, dos",ex:[
+{b:"act",n:"Crabe élastique sur tapis de course",r:"1",u:"min",f:1,k:"Crabe (élastique)",c:"Tapis très lent, marche latérale, 30 s dans chaque sens. Le mouvement part du genou."},
+{b:"act",n:"Psoas à la poulie (sangle cheville)",r:"12",sd:"côté",w:1,k:"Psoas (élastique)",c:"Genou vers le buste, tronc gainé, sans basculer en arrière."},
+{b:"act",n:"Jefferson RD / RG",r:"5",sd:"côté",k:"Jefferson RD / RG",c:"Contre le mur, lent."},
+{b:"jam",n:"Leg curl (ischios)",s:34,r:"12-15",w:1,k:"Ischio-jambiers sur serviette",c:"Descente lente (3 s)."},
+{b:"jam",n:"RDL sur une jambe à la poulie",s:3,r:"10",sd:"jambe",f:1,w:1,c:"Poignée dans les deux mains, « reculer les fesses », dos plat, bassin horizontal. Léger : l’équilibre fait travailler le moyen fessier."},
+{b:"jam",n:"Abduction debout à la poulie",s:3,r:"15",sd:"jambe",f:1,w:1,k:"Gainage latéral MF debout",c:"Sangle à la cheville, buste droit, jambe vers l’extérieur et légèrement en arrière."},
+{b:"dos",n:"Tractions assistées",s:34,r:"8-10",w:1,wl:"kg aide",c:"Assez d’assistance pour des reps propres, sans balancer. Ici, le poids noté est l’assistance : moins de kilos = plus dur."},
+{b:"dos",n:"Rowing unilatéral haltère (genou sur le banc)",s:3,r:"12",sd:"bras",w:1,c:"Dos plat, coude vers la hanche, ne pas tourner le buste."},
+{b:"gain",n:"Gainage sur les genoux",r:"40",u:"s",k:"Gainage sur les genoux",c:"Alignement tête-genoux, bassin verrouillé."},
+{b:"gain",n:"Superman (au sol ou à quatre pattes)",r:"8",sd:"côté",k:"Superman à quatre pattes",c:"Ventre au sol : rétroversion + abdos d’abord, puis tendre bras et jambes."}]},
+{id:"s3",t:"Séance 3",st:"Genou, rotation, stabilité",ex:[
+{b:"act",n:"Antivalgus (élastique ou poulie)",r:"12",sd:"jambe",k:"Antivalgus (élastique)",c:"Rotation interne puis externe, bassin fixe."},
+{b:"act",n:"Pallof press à la poulie",r:"10",sd:"côté",w:1,k:"Pallof press",c:"Poulie à hauteur de hanche, bras tendus, résister à la rotation."},
+{b:"jam",n:"Step-up inversé (machine à tractions assistées)",s:3,r:"10-12",sd:"jambe",f:1,w:1,c:"Pied sur l’appui genoux, pousser vers le bas, bassin horizontal, genou dans l’axe."},
+{b:"jam",n:"Kickback poulie en rotation externe",s:3,r:"12-15",sd:"jambe",f:1,w:1,k:"Gainage latéral RE debout",c:"Buste un peu penché, jambe vers l’arrière et l’extérieur, genou orienté vers l’extérieur. Pas de cambrure."},
+{b:"jam",n:"Abduction assise (machine)",s:34,r:"15",f:1,w:1,ss:1,c:"Buste penché en avant. Enchaîner directement avec les mollets, puis repos."},
+{b:"jam",n:"Mollets à la Smith machine (ou à la presse)",s:34,r:"15",w:1,ss:1,k:"Mollet sur marche",c:"Avant du pied sur un step, descendre lentement le talon sous le niveau du step."},
+{b:"dos",n:"Rowing assis (machine ou banc)",s:34,r:"12",w:1,k:"Rowing au banc",c:"Dos plat, rapprocher les omoplates. Si tu as le temps : 3 × 12 de pull-over bras tendus à la poulie."},
+{b:"gain",n:"Gainage sur le côté",r:"30",u:"s",sd:"côté",f:1,k:"Gainage sur le côté",c:"Hanches hautes, corps aligné."},
+{b:"gain",n:"Devil walk",r:"10",sd:"côté",k:"Devil walk",c:"Bassin levé, petites levées de jambe proches du sol."}]}];
+const BL=[["act","Circuit activation","2 tours, presque sans repos","a"],["jam","Bloc fessiers / jambes","60 à 90 s de repos entre les séries","p"],["dos","Bloc dos","léger et contrôlé","p"],["gain","Circuit gainage","2 à 3 tours","a"]];
+const UN={reps:"reps",s:"s",min:"min"};
+const num=v=>parseFloat(String(v).replace(",","."))||0;
+const fd=d=>d.slice(8)+"/"+d.slice(5,7);
+const nS=e=>e.b==="act"?2:e.b==="gain"?3:e.s===34?(cw()<2?3:4):e.s;
+const logs=n=>{const o=[];for(let i=st.s.length-1;i>=0;i--){const l=(st.s[i].log||[]).find(y=>y.n===n);if(l)o.push(l.sets)}return o};
+const lastLog=n=>logs(n)[0]||null;
+const maxKg=n=>logs(n).reduce((a,S)=>Math.max(a,...S.map(x=>x.kg||0)),0);
+const lastSess=id=>{const x=st.s.filter(y=>y.sid===id).pop();return x?x.d:""};
+function upHint(e){if(!e.w||e.wl||(e.u&&e.u!=="reps"))return false;const top=Math.max(...e.r.split("-").map(Number)),h=logs(e.n).slice(0,2);return h.length===2&&h.every(S=>S.length&&S.every(x=>x.r>=top))}
+function vSeanceMain(){if(st.fin)return vFin();if(st.cur)return vWork();
+ const w=cw(),ws=inWeek(w),n=ws.length,uj=ws.some(x=>x.j),N=SPW();
+ const dots=Array.from({length:N},(_,i)=>{const x=ws[i];return `<div class="dot ${x?(x.j?"jk":"on"):""}">${x?(x.j?ic("cards"):(x.sid?x.sid.toUpperCase():"✓")):""}</div>`}).join("");
+ const fait=new Set(ws.map(x=>x.sid).filter(Boolean)),nxt=PRG.find(q=>!fait.has(q.id));
+ const cards=PRG.map((q,i)=>{const ok=fait.has(q.id),l=lastSess(q.id);return `<div class="sc ${ok?"dn":""}" role="button" tabindex="0" onclick="startW(${i})"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><b>${q.t}</b> ${ok?'<span class="badge">Faite cette semaine</span>':nxt===q?'<span class="badge">Suggérée</span>':""}<div>${q.st}</div><div class="mut">Environ 60 min · ${q.ex.length} exercices${l?" · dernière fois le "+fd(l):""}</div></div><div class="go">${ok?"✓":"›"}</div></div></div>`}).join("");
+ return `<section><div class="ch p">Semaine ${Math.min(w+1,12)} sur 12</div><div class="dots">${dots}</div><p class="mut">${n}/${N} séances${uj?" (joker utilisé)":""}</p><button class="alt" ${uj||n>=N?"disabled":""} onclick="joker()">${ic("cards")} Utiliser mon joker (1 par semaine)</button></section>
+<section><div class="ch p">Je choisis ma séance</div><p class="mut" style="margin-top:0">${w<2?"Semaines 1 et 2 : 3 séries par exercice, pour apprendre les placements.":"Depuis la semaine 3 : 4 séries sur les exercices à deux jambes."}</p>${cards}</section>`}
+function exCard(e,i){const S=st.cur.x[i],u=e.u||"reps",ll=lastLog(e.n),circ=e.b==="act"||e.b==="gain",all=S.every(x=>x.ok);
+ const rows=S.map((x,j)=>`<div class="sr ${x.ok?"ok":""}"><span class="mut">${circ?"T":"S"}${j+1}</span><input inputmode="numeric" value="${esc(x.r)}" placeholder="${e.r}" aria-label="${u==="reps"?"Répétitions":"Durée"}, ${circ?"tour":"série"} ${j+1}" onchange="setV(${i},${j},'r',this.value)"><span class="mut">${UN[u]}</span>${e.w?`<input inputmode="decimal" value="${esc(x.kg)}" placeholder="–" aria-label="Poids, ${circ?"tour":"série"} ${j+1}" onchange="setV(${i},${j},'kg',this.value)"><span class="mut">${e.wl||"kg"}</span>`:"<span></span><span></span>"}<button onclick="tgS(${i},${j})" aria-label="${circ?"Tour":"Série"} ${j+1} faite">${x.ok?"✓":""}</button></div>`).join("");
+ return `<div class="ex ${all?"done":""}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${esc(e.n)}</b><span class="mut" style="white-space:nowrap">${circ?"":S.length+" × "}${e.r} ${UN[u]}${e.sd?" / "+e.sd:""}</span></div>
+<div class="row" style="gap:6px;margin-top:4px">${e.ss?'<span class="badge">Superset</span>':""}${e.f?`<span class="tag">${ic("glutes")} haut des fessiers</span>`:""}${upHint(e)?'<span class="badge">Tu peux monter un peu la charge</span>':""}</div>
+${ll?`<div class="mut" style="margin-top:4px">Dernière fois : ${ll.map(x=>x.r+(x.kg?" × "+x.kg+" kg":"")).join(" · ")}</div>`:""}
+${rows}<details><summary class="mut">Consignes</summary><p class="mut" style="margin:4px 0">${esc(e.c)}</p>${e.k?`<p class="mut" style="margin:4px 0">Remplace (kiné) : ${esc(e.k)}</p>`:""}</details></div>`}
+function vWork(){const c=st.cur,q=PRG.find(x=>x.id===c.sid);let tot=0,ok=0;c.x.forEach(a=>a.forEach(x=>{tot++;if(x.ok)ok++}));
+ const bl=BL.map(([b,t,s,col])=>{const it=q.ex.map((e,i)=>[e,i]).filter(([e])=>e.b===b);return it.length?`<section><div class="ch ${col}">${t}</div><p class="mut" style="margin:-4px 0 4px">${s}</p>${it.map(([e,i])=>exCard(e,i)).join("")}</section>`:""}).join("");
+ return `<section><div class="ch p">${q.t} · en cours</div><div class="stage">${q.st}</div><div class="bar" style="margin:10px 0 6px"><i style="width:${tot?ok/tot*100:0}%"></i></div><p class="mut" style="margin:0">${ok} / ${tot} séries et tours cochés</p></section>${bl}
+<section><details><summary class="mut">Rappels de mon programme</summary><p class="mut">Semaines 1 et 2 : finir chaque série en ayant l’impression de pouvoir en faire encore 4 ou 5. Ensuite : finir à 2 ou 3 répétitions de l’échec. Quand tu fais le haut de la fourchette proprement deux séances de suite, augmente un peu la charge. Gêne jusqu’à 3/10 acceptable si elle redescend ; au-delà, baisse la charge ou retire l’exercice cette semaine-là. Lombaires : priorité au contrôle.</p></details>
+<p><button style="width:100%" ${ok?"":"disabled"} onclick="finishW()">Séance terminée (+${st.per} €)</button></p><p style="margin-bottom:0"><button class="alt" style="width:100%" onclick="quitW()">Abandonner cette séance</button></p></section>`}
+function vFin(){const f=st.fin,q=PRG.find(x=>x.id===f.sid)||{t:"Séance"},n=inWeek(cw()).length,N=SPW();
+ return `<section class="hero">${face()}<div class="bubble">${q.t} terminée ! +${st.per} € dans ta cagnotte.</div></section>
+<section><div class="ch p">Ce que tu viens de faire</div><div class="strip"><div><b>${f.sets}</b><span>séries</span></div><div><b>${f.vol}</b><span>kg soulevés</span></div><div><b>${f.rec.length}</b><span>record${f.rec.length>1?"s":""}</span></div><div><b>${n}/${N}</b><span>semaine</span></div></div>
+${f.rec.map(r=>`<div class="tr">${ic("star")}<div><b>Nouveau record</b><div class="mut">${esc(r[0])}</div></div><b>${r[1]} kg</b></div>`).join("")}
+<p class="mut">${n>=N?"Semaine complète : toutes tes séances sont faites.":"Encore "+(N-n)+" séance"+(N-n>1?"s":"")+" cette semaine."}</p><button style="width:100%" onclick="st.fin=null;save();render();scrollTo(0,0)">Retour à mes séances</button></section>`}
+function startW(i){const q=PRG[i];st.cur={sid:q.id,d:today(),x:q.ex.map(e=>{const ll=lastLog(e.n)||[];return Array.from({length:nS(e)},(_,j)=>{const p=ll[j]||ll[ll.length-1];return{ok:false,r:"",kg:e.w&&p&&p.kg?String(p.kg):""}})})};save();render();scrollTo(0,0)}
+function setV(i,j,k,v){st.cur.x[i][j][k]=v.trim();save()}
+function tgS(i,j){const S=st.cur.x[i],x=S[j],e=PRG.find(q=>q.id===st.cur.sid).ex[i];x.ok=!x.ok;if(x.ok){const p=S[j-1];if(!x.r)x.r=p&&p.r?p.r:e.r.split("-")[0];if(e.w&&!x.kg&&p&&p.kg)x.kg=p.kg}save();render()}
+function quitW(){if(confirm("Abandonner cette séance ? Ce que tu as coché sera perdu.")){st.cur=null;save();render();scrollTo(0,0)}}
+function finishW(){const c=st.cur,q=PRG.find(x=>x.id===c.sid),log=[],rec=[];let sets=0,vol=0;
+ q.ex.forEach((e,i)=>{const S=c.x[i].filter(x=>x.ok).map(x=>({r:num(x.r),kg:num(x.kg)}));if(!S.length)return;sets+=S.length;
+  if(e.w&&!e.wl&&(e.u||"reps")==="reps")S.forEach(x=>vol+=x.r*x.kg);
+  const prev=maxKg(e.n),mx=Math.max(0,...S.map(x=>x.kg));if(e.w&&!e.wl&&prev>0&&mx>prev&&!rec.some(r=>r[0]===e.n))rec.push([e.n,mx]);
+  log.push({n:e.n,u:e.u||"reps",sets:S})});
+ if(!sets)return;st.s.push({d:today(),sid:q.id,e:log.map(l=>({z:q.id,e:l.n})),log});st.cur=null;st.fin={sid:q.id,sets,vol:Math.round(vol),rec};save();render();scrollTo(0,0)}
+function vProg(){const p=pct(),tot=st.s.length;let full=0;const wv=[],wl=[];for(let i=0;i<12;i++){wv.push(i<=cw()?inWeek(i).length:0);wl.push("S"+(i+1));if(i<=cw()&&inWeek(i).length>=SPW())full++}
  const cur=MS.filter(m=>p>=m[0]).length-1,ms=MS.map(m=>`<div class="ms ${p>=m[0]?"on":""}">${p>=m[0]?m[1]:ic("lock")+" Se débloque à "+m[0]+" %"}</div>`).join("");
- const cnt=Z.concat(["Muscu"]).map(k=>[k,st.s.reduce((a,x)=>a+(x.e||[]).filter(y=>y.z===k).length,0)]),mx=Math.max(1,...cnt.map(c=>c[1]));
- return `${vId()}<section><div class="ch a">Mon corps en construction</div><div class="body">${silhouette(p)}<div><div class="big">${Math.round(p)} %</div><p class="mut">${tot} séances sur 48<br>${full} semaine${full>1?"s":""} complète${full>1?"s":""}</p><p><b>${MS[cur][1]}</b></p></div></div></section>
-<section><div class="ch p">Séances par semaine</div>${bars(wv,5,4,wl,"var(--pri)")}<p class="mut">Ligne pointillée : objectif de 4</p></section>
-<section><div class="ch a">Messages débloqués</div><p class="mut" style="margin-top:0">Un message se débloque à chaque palier de ton défi : 10 %, 25 %, 50 %, 75 % et 100 % (environ 5, 12, 24, 36 et 48 séances). Les suivants restent verrouillés jusqu’à ce que tu les atteignes.</p>${ms}</section>
-<section><div class="ch a">Ce que j’ai travaillé</div><p class="mut" style="margin-top:0">${st.s.filter(x=>(x.e||[]).some(y=>y.z!=="Muscu")).length} séances avec kiné · ${st.s.filter(x=>(x.e||[]).some(y=>y.z==="Muscu")).length} avec muscu</p>${cnt.map(c=>`<p style="margin:8px 0"><span>${ZI[c[0]]} ${c[0]}</span> <b>${c[1]}</b><span class="bar" style="display:block;margin-top:4px"><i style="display:block;width:${c[1]/mx*100}%"></i></span></p>`).join("")}</section>`}
+ const cnt=PRG.map(q=>[q.t+" · "+q.st,st.s.filter(x=>x.sid===q.id).length]),mx=Math.max(1,...cnt.map(c=>c[1]));
+ const recs=[...new Set(PRG.flatMap(q=>q.ex.filter(e=>e.w&&!e.wl).map(e=>e.n)))].map(n=>[n,maxKg(n)]).filter(r=>r[1]>0);
+ return `${vId()}<section><div class="ch a">Mon corps en construction</div><div class="body">${silhouette(p)}<div><div class="big">${Math.round(p)} %</div><p class="mut">${tot} séances sur ${TOT()}<br>${full} semaine${full>1?"s":""} complète${full>1?"s":""}</p><p><b>${MS[cur][1]}</b></p></div></div></section>
+<section><div class="ch p">Séances par semaine</div>${bars(wv,SPW()+1,SPW(),wl,"var(--pri)")}<p class="mut">Ligne pointillée : objectif de ${SPW()}</p></section>
+<section><div class="ch a">Messages débloqués</div><p class="mut" style="margin-top:0">Un message se débloque à chaque palier de ton défi : 10 %, 25 %, 50 %, 75 % et 100 % (environ ${[10,25,50,75,100].map(x=>Math.round(TOT()*x/100)).join(", ").replace(/, (\d+)$/," et $1")} séances). Les suivants restent verrouillés jusqu’à ce que tu les atteignes.</p>${ms}</section>
+<section><div class="ch a">Mes séances faites</div>${cnt.map(c=>`<p style="margin:8px 0"><span>${ic("dumbbell")} ${c[0]}</span> <b>${c[1]}</b><span class="bar" style="display:block;margin-top:4px"><i style="display:block;width:${c[1]/mx*100}%"></i></span></p>`).join("")}</section>
+<section><div class="ch p">Mes records</div>${recs.length?recs.map(r=>`<div class="tr">${ic("star")}<div>${esc(r[0])}</div><b>${r[1]} kg</b></div>`).join(""):`<p class="mut" style="margin:0">Tes charges les plus lourdes s’afficheront ici, exercice par exercice.</p>`}</section>`}
 function vSleep(){const ds=[];for(let i=13;i>=0;i--)ds.push(dstr(i));const v=ds.map(d=>st.sl[d]?st.sl[d].h:0),lb=ds.map(d=>d.slice(8));
  const last7=ds.slice(7).map(d=>st.sl[d]).filter(Boolean),avg=last7.length?last7.reduce((a,x)=>a+x.h,0)/last7.length:0,best=Object.values(st.sl).reduce((a,x)=>Math.max(a,x.h),0);
  const Q=[1,2,3,4,5].map(n=>ic("f"+n)),ln=lastSleep();
@@ -214,12 +291,12 @@ function vSleep(){const ds=[];for(let i=13;i>=0;i--)ds.push(dstr(i));const v=ds.
 <section><div class="ch s">14 dernières nuits</div>${bars(v,10,st.goal,lb,"var(--sl)")}<p class="mut">Ligne pointillée : ton objectif de ${st.goal} h</p></section>`}
 function saveSleep(){const d=document.getElementById("sdt").value,h=parseFloat(document.getElementById("sh").value);if(!d||!(h>=0))return;st.sl[d]={h,q:st.sq};save();render()}
 function vSet(){return `<section><div class="ch p">Réglages</div><div class="row"><label>€ par séance <input type="number" min="0" value="${st.per}" style="width:80px" onchange="st.per=+this.value||0;save();render()"></label><label>Objectif sommeil (h) <input type="number" step="0.5" min="4" max="12" value="${st.goal}" style="width:80px" onchange="st.goal=+this.value||8;save();render()"></label></div>
-<div class="row"><label>Pages par jour <input type="number" min="1" value="${st.rd}" style="width:80px" onchange="st.rd=+this.value||10;save();render()"></label><label>Étirements (jours/sem.) <input type="number" min="1" max="7" value="${st.sgoal}" style="width:80px" onchange="st.sgoal=+this.value||3;save();render()"></label></div><p class="mut">Début du défi : ${st.start}</p><div class="row"><input id="sd" type="date" value="${st.start}"><button class="alt" onclick="st.start=document.getElementById('sd').value||st.start;save();render()">Changer</button></div>
+<div class="row"><label>Pages par jour <input type="number" min="1" value="${st.rd}" style="width:80px" onchange="st.rd=+this.value||10;save();render()"></label><label>Étirements (jours/sem.) <input type="number" min="1" max="7" value="${st.sgoal}" style="width:80px" onchange="st.sgoal=+this.value||3;save();render()"></label></div><div class="row"><label>Séances de sport par semaine <input type="number" min="1" max="7" value="${SPW()}" style="width:80px" onchange="st.spw=+this.value||3;save();render()"></label></div><p class="mut">Début du défi : ${st.start}</p><div class="row"><input id="sd" type="date" value="${st.start}"><button class="alt" onclick="st.start=document.getElementById('sd').value||st.start;save();render()">Changer</button></div>
 <p><button class="alt" onclick="if(confirm('Tout remettre à zéro ?')){st=JSON.parse(JSON.stringify(DEF));save();render()}">Recommencer le défi</button></p><p><button class="alt" onclick="go('day')">← Retour</button></p></section>`}
 
-const FW=()=>{let n=0;for(let i=0;i<=Math.min(cw(),11);i++)if(inWeek(i).length>=4)n++;return n};
+const FW=()=>{let n=0;for(let i=0;i<=Math.min(cw(),11);i++)if(inWeek(i).length>=SPW())n++;return n};
 const ID=[
-{k:"Sportive",l:"Sportive",i:"dumbbell",t:[1,5,15,30,48],v:()=>st.s.filter(x=>!x.j).length,u:["séance","séances"]},
+{k:"Sportive",l:"Sportive",i:"dumbbell",t:[1,5,12,24,36],v:()=>st.s.filter(x=>!x.j).length,u:["séance","séances"]},
 {k:"Déterminée",l:"Déterminée",i:"bolt",t:[1,2,4,8,12],v:FW,u:["semaine complète","semaines complètes"]},
 {k:"Je prends soin de moi",l:"Soin",i:"heart",t:[1,5,14,30,60],v:()=>Object.keys(st.sl).length,u:["nuit enregistrée","nuits enregistrées"]},
 {k:"Je me fais plaisir",l:"Plaisir",i:"gift",t:[1,2,4,6,10],v:()=>st.bought.length,u:["cadeau","cadeaux"]},
@@ -264,7 +341,7 @@ function frise(){const p=Math.min(100,ovr())/100,pos=t=>({x:26+250*t,y:FR==="cli
 <g transform="translate(${e.x.toFixed(1)} ${e.y.toFixed(1)})"><circle cy="-22" r="22" fill="var(--gold)" opacity=".15"/><g fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="3 3"><circle cy="-31" r="7"/><rect x="-9" y="-23" width="18" height="24" rx="8"/></g><text y="16" text-anchor="middle" font-size="9" fill="var(--gold)" font-weight="700">Moi du futur</text></g>${me}</svg>
 <div class="row" style="justify-content:space-between;align-items:baseline"><div class="stage" style="margin:0">${idStage()}</div><b>${Math.round(p*100)} %</b></div><p class="mut" style="margin:6px 0 0">${say()}</p></section>`}
 function vDay(){const n=inWeek(cw()).length,ln=lastSleep();
- const st4=[["seance",n+"/4","séances"],["read",rdToday()+"/"+st.rd,"pages"],["stretch",strWeek()+"/"+st.sgoal,"étirements"],["sleep",ln?fmtH(ln.h):"–","sommeil"]].map(x=>`<div onclick="go('${x[0]}')"><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
+ const st4=[["seance",n+"/"+SPW(),"séances"],["read",rdToday()+"/"+st.rd,"pages"],["stretch",strWeek()+"/"+st.sgoal,"étirements"],["sleep",ln?fmtH(ln.h):"–","sommeil"]].map(x=>`<div onclick="go('${x[0]}')"><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
  return frise()+`<section><div class="ch p">Mes résultats</div><div class="strip" style="margin:0">${st4}</div></section>`+vProg()}
 function vRead(){const ds=[];for(let i=6;i>=0;i--)ds.push(dstr(i));const v=ds.map(d=>st.rl[d]||0),lb=ds.map(d=>"DLMMJVS"[new Date(d+"T00:00:00").getDay()]);
  const cur=st.books.filter(b=>!b.done),fin=st.books.filter(b=>b.done);
@@ -292,20 +369,12 @@ function vStretch(){const L=VID||[],zs=["Tous","Front split","Middle split"],z=z
 const ytid=u=>{const m=String(u).match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);return m?m[1]:String(u)};
 function doneStr(id){st.sx.push({d:today(),id});save();render()}
 function vBody(){const k=st.sub||"seance",f={seance:vSeance,stretch:vStretch,sleep:vSleep}[k]||vSeance;return `<div class="sgm">${[["seance","Séance"],["stretch","Étirements"],["sleep","Sommeil"]].map(t=>`<button class="${k===t[0]?"on":""}" onclick="go('${t[0]}')">${t[1]}</button>`).join("")}</div>`+f()}
-function muscu(){const L=st.me||[];
- const pills=L.map((e,i)=>{const inn=st.plan.some(x=>x.z==="Muscu"&&x.e===e);return `<button class="${inn?"in":""}" onclick="addM(${i})">${inn?"✓ ":"+ "}${esc(e)}</button>`}).join("");
- const gest=L.length?`<details><summary class="mut">Gérer ma liste</summary>${L.map((e,i)=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(e)}</span><button class="alt" onclick="delM(${i})" aria-label="Retirer de ma liste">✕</button></div>`).join("")}</details>`:"";
- return `${pills?`<div class="pills">${pills}</div>`:`<p class="mut" style="margin-top:0">Ta liste de muscu est vide : ajoute tes exercices ci-dessous.</p>`}<div class="row"><input id="nm" placeholder="Ajouter un exercice de muscu"><button class="alt" onclick="newM()">Ajouter</button></div>${gest}`}
-function newM(e){e=(e||document.getElementById("nm").value).trim();if(!e)return;st.me=st.me||[];if(!st.me.includes(e))st.me=st.me.concat([e]);if(!st.plan.some(x=>x.z==="Muscu"&&x.e===e))st.plan.push({z:"Muscu",e,d:false});save();render()}
-function addM(i){const e=st.me[i],j=st.plan.findIndex(x=>x.z==="Muscu"&&x.e===e);if(j>=0)st.plan.splice(j,1);else st.plan.push({z:"Muscu",e,d:false});save();render()}
-function delM(i){const e=st.me[i];st.me=st.me.filter((_,j)=>j!==i);st.plan=st.plan.filter(x=>!(x.z==="Muscu"&&x.e===e));save();render()}
-function delK(i){const z=st.z,e=lst(z)[i];st.ze[z]=(st.ze[z]||[]).filter(x=>x!==e);st.plan=st.plan.filter(x=>!(x.z===z&&x.e===e));save();render()}
 function render(){if(NAV==="dom"&&["seance","stretch","sleep"].includes(st.tab)){st.sub=st.tab;st.tab="body"}
  const T=NAVS[NAV],v={day:vDay,seance:vSeance,read:vRead,stretch:vStretch,sleep:vSleep,prog:vDay,set:vSet,body:vBody}[st.tab]||vDay,back=NAV==="five"&&st.tab==="sleep"?`<p><button class="alt" onclick="go('day')">← Retour</button></p>`:"";
  document.getElementById("app").innerHTML=`<header><b>Future moi</b><button class="alt" onclick="go('set')" aria-label="Réglages">${ic("gear")}</button></header>`+back+v();
  const nv=document.getElementById("nav");nv.className="n"+T.length;nv.innerHTML=T.map(t=>`<button class="${st.tab===t[0]?"on":""}" onclick="go('${t[0]}')"><span>${ic(t[1])}</span>${t[2]}</button>`).join("")}
 
-function vPig(){const pot=48*st.per,p=pot?Math.min(100,earned()/pot*100):0;
+function vPig(){const pot=TOT()*st.per,p=pot?Math.min(100,earned()/pot*100):0;
  const b=st.bought.map(x=>typeof x==="string"?{n:x}:x).map(x=>`<div class="gift"><b>${ic("gift")}</b>${esc(x.n)}${x.p?"<br>"+x.p+" €":""}</div>`).join("")||`<p class="mut">Ton premier cadeau t’attend.</p>`;
  return `<section><div class="ch g">Ma tirelire</div><div class="jarbox">${jar(p)}<div><div class="big">${bal()} €</div><p class="mut">${earned()} € gagnés sur ${pot} € possibles<br>${st.per} € par séance</p></div></div></section>
 <section><div class="ch g">Mon étagère de cadeaux</div><div class="shelf">${b}</div></section>`}
@@ -315,15 +384,10 @@ function vWish(){const w=st.wish.map(x=>{const fv=st.fav.includes(x.id),r=Math.m
 function fav(id){if(st.fav.includes(id))st.fav=st.fav.filter(x=>x!==id);else{if(st.fav.length>=3)st.fav=st.fav.slice(1);st.fav=st.fav.concat([id])}save();render()}
 function buyId(id){const i=st.wish.findIndex(x=>x.id===id);if(i<0)return;const x=st.wish[i];if(bal()<x.p)return;st.spent+=x.p;st.bought.push({n:x.n,p:x.p});st.wish.splice(i,1);st.fav=st.fav.filter(f=>f!==id);save();render()}
 function delW(id){st.wish=st.wish.filter(x=>x.id!==id);st.fav=st.fav.filter(f=>f!==id);save();render()}
-function gains(){const w=cw(),sess=inWeek(w).filter(x=>!x.j).length,got=sess*st.per,left=Math.max(0,4-inWeek(w).length)*st.per,av=bal()+left;
+function gains(){const w=cw(),sess=inWeek(w).filter(x=>!x.j).length,got=sess*st.per,left=Math.max(0,SPW()-inWeek(w).length)*st.per,av=bal()+left;
  const cards=st.fav.map(id=>st.wish.find(x=>x.id===id)).filter(Boolean).map(x=>{const r=Math.min(100,Math.max(0,av/x.p*100)),ok=bal()>=x.p;return `<div class="wc"><div class="row" style="justify-content:space-between"><span>${esc(x.n)} <b>${x.p} €</b></span><span class="mut">${ok?"Déjà possible":av>=x.p?"À portée cette semaine":"Il manque "+Math.ceil(x.p-av)+" €"}</span></div><div class="bar" style="margin-top:6px"><i style="width:${r}%"></i></div></div>`}).join("");
  return `<section><div class="ch g">Mes gains de la semaine</div><div class="grid2" style="align-items:center"><div><div class="kpi">${got} €</div><p class="mut">gagnés cette semaine</p></div><div><div class="kpi">+${left} €</div><p class="mut">encore possibles</p></div></div>${cards||`<p class="mut">Choisis jusqu’à 3 envies de la semaine dans l’onglet Envies : elles s’afficheront ici.</p>`}</section>`}
-function vSeance(){const k=st.ss||"seance",f={seance:vSeanceMain,cagnotte:vPig,envies:vWish}[k]||vSeanceMain;return `<div class="sgm">${[["seance","Séance"],["cagnotte","Cagnotte"],["envies","Envies"]].map(t=>`<button class="${k===t[0]?"on":""}" onclick="st.ss='${t[0]}';save();render()">${t[1]}</button>`).join("")}</div>`+(k==="seance"?gains():"")+f()}
-function add(z,i){const e=lst(z)[i],j=st.plan.findIndex(x=>x.z===z&&x.e===e);if(j>=0)st.plan.splice(j,1);else st.plan.push({z,e,d:false});save();render()}
-function addC(){const v=document.getElementById("ne").value.trim();if(!v)return;(st.ze[st.z]=st.ze[st.z]||[]).push(v);st.plan.push({z:st.z,e:v,d:false});save();render()}
-function tg(i){st.plan[i].d=!st.plan[i].d;save();render()}
-function rm(i){st.plan.splice(i,1);save();render()}
-function done(){const e=st.plan.filter(x=>x.d).map(x=>({z:x.z,e:x.e}));if(!e.length)return;st.s.push({d:today(),e});st.plan=[];save();render()}
+function vSeance(){const k=st.ss||"seance",f={seance:vSeanceMain,cagnotte:vPig,envies:vWish}[k]||vSeanceMain;return `<div class="sgm">${[["seance","Séance"],["cagnotte","Cagnotte"],["envies","Envies"]].map(t=>`<button class="${k===t[0]?"on":""}" onclick="st.ss='${t[0]}';save();render()">${t[1]}</button>`).join("")}</div>`+(k==="seance"&&!st.cur&&!st.fin?gains():"")+f()}
 function joker(){st.s.push({d:today(),j:1});save();render()}
 function buy(i){const x=st.wish[i];if(bal()<x.p)return;st.spent+=x.p;st.bought.push({n:x.n,p:x.p});st.wish.splice(i,1);save();render()}
 function addW(){const n=document.getElementById("wn").value.trim(),p=+document.getElementById("wp").value;if(!n||!p)return;st.wish.push({id:Date.now()*1000+Math.floor(Math.random()*1000),n,p});save();render()}
